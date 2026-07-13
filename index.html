@@ -2,9 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#0A0A0F">
-  <meta name="description" content="Smart expense tracker for India">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="PaisaTrack">
@@ -14,361 +13,388 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <!-- Firebase SDK (compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <div id="app">
 
-  <!-- ════════════════════════════════════════
-       ONBOARDING
-  ════════════════════════════════════════ -->
-  <div id="screen-onboarding" class="screen active">
-
-    <div class="ob-logo">
-      <div class="ob-icon">₹</div>
-      <div class="ob-title">PaisaTrack</div>
-      <div class="ob-sub">Smart money management for India</div>
+<!-- ═══════════════════════════════════════
+     LOGIN
+═══════════════════════════════════════ -->
+<div id="screen-login" class="screen active">
+  <div class="login-wrap">
+    <div class="login-logo">
+      <div class="login-icon">₹</div>
+      <div class="login-title">PaisaTrack</div>
+      <div class="login-sub">Your money, secured in the cloud</div>
     </div>
-
-    <div class="ob-form">
-      <div>
-        <div class="form-label">Your name</div>
-        <input type="text" id="ob-name" class="form-input" placeholder="e.g. Rahul" maxlength="20" autocomplete="given-name">
-      </div>
-      <div>
-        <div class="form-label">Currency</div>
-        <div class="cur-row">
-          <div class="currency-opt active" data-currency="₹">₹ INR</div>
-          <div class="currency-opt" data-currency="$">$ USD</div>
-          <div class="currency-opt" data-currency="€">€ EUR</div>
-        </div>
-      </div>
-      <button id="ob-start" class="btn-cta">Get Started →</button>
-    </div>
-
-  </div>
-
-  <!-- ════════════════════════════════════════
-       DASHBOARD
-  ════════════════════════════════════════ -->
-  <div id="screen-dashboard" class="screen">
-    <div class="screen-content">
-
-      <!-- Header -->
-      <div class="dash-header">
-        <div>
-          <div class="greeting" id="greeting-text">Good morning,</div>
-          <div class="user-name" id="user-name-display">Friend</div>
-        </div>
-        <div class="avatar" id="user-avatar">F</div>
-      </div>
-
-      <!-- Balance Card -->
-      <div class="balance-card">
-        <div class="bal-label">Net Balance</div>
-        <div class="bal-amount" id="total-balance">₹0</div>
-        <div class="bal-month" id="balance-month">October 2023</div>
-        <div class="bal-stats">
-          <div class="stat inc">
-            <div class="stat-icon">↑</div>
-            <div class="stat-info">
-              <span class="stat-lbl">Income</span>
-              <span class="stat-val inc" id="total-income">₹0</span>
-            </div>
-          </div>
-          <div class="stat-divider"></div>
-          <div class="stat exp">
-            <div class="stat-icon">↓</div>
-            <div class="stat-info">
-              <span class="stat-lbl">Expenses</span>
-              <span class="stat-val exp" id="total-expense">₹0</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Mini Donut -->
-      <div class="sec-hdr">
-        <span class="sec-title">Spending by Category</span>
-        <button class="sec-link" onclick="navigate('analytics')">See all</button>
-      </div>
-      <div class="mini-chart-card">
-        <canvas id="miniDonutChart" width="110" height="110"></canvas>
-        <div class="mini-legend" id="mini-legend">
-          <div class="legend-empty">No spending this month</div>
-        </div>
-      </div>
-
-      <!-- Recent Transactions -->
-      <div class="sec-hdr">
-        <span class="sec-title">Recent</span>
-        <button class="sec-link" onclick="navigate('transactions')">See all</button>
-      </div>
-      <div class="txn-list" id="recent-list">
-        <div class="empty-state">
-          <div class="empty-icon">💸</div>
-          <p>No transactions yet</p>
-          <span>Tap + to add your first one</span>
-        </div>
-      </div>
-
-    </div>
-  </div>
-
-  <!-- ════════════════════════════════════════
-       TRANSACTIONS
-  ════════════════════════════════════════ -->
-  <div id="screen-transactions" class="screen">
-    <div class="screen-content">
-
-      <div class="page-hdr"><h2>Transactions</h2></div>
-
-      <div class="search-box">
-        <span class="search-icon">🔍</span>
-        <input type="text" id="search-input" placeholder="Search by name, category…" oninput="filterTransactions()">
-      </div>
-
-      <div class="chips">
-        <button class="chip active" onclick="setFilter(this,'all')">All</button>
-        <button class="chip" onclick="setFilter(this,'income')">Income</button>
-        <button class="chip" onclick="setFilter(this,'expense')">Expense</button>
-      </div>
-
-      <div id="transactions-list-full" class="txn-list">
-        <div class="empty-state">
-          <div class="empty-icon">📋</div>
-          <p>No transactions yet</p>
-          <span>Tap + to add your first one</span>
-        </div>
-      </div>
-
-    </div>
-  </div>
-
-  <!-- ════════════════════════════════════════
-       ANALYTICS
-  ════════════════════════════════════════ -->
-  <div id="screen-analytics" class="screen">
-    <div class="screen-content">
-
-      <div class="page-hdr"><h2>Analytics</h2></div>
-
-      <div class="period-row">
-        <button class="period-btn active" onclick="setPeriod(this,'month')">This Month</button>
-        <button class="period-btn" onclick="setPeriod(this,'3months')">3 Months</button>
-        <button class="period-btn" onclick="setPeriod(this,'year')">This Year</button>
-      </div>
-
-      <div class="ana-summary">
-        <div class="ana-card inc">
-          <span class="ana-lbl">Total Income</span>
-          <span class="ana-amt" id="ana-income">₹0</span>
-        </div>
-        <div class="ana-card exp">
-          <span class="ana-lbl">Total Spent</span>
-          <span class="ana-amt" id="ana-expense">₹0</span>
-        </div>
-      </div>
-
-      <div class="chart-card">
-        <div class="chart-title">Income vs Expense</div>
-        <div class="chart-wrap">
-          <canvas id="barChart"></canvas>
-        </div>
-      </div>
-
-      <div class="chart-card">
-        <div class="chart-title">Spending Breakdown</div>
-        <div class="donut-wrap">
-          <canvas id="donutChart" width="190" height="190"></canvas>
-        </div>
-        <div class="donut-legend" id="donut-legend"></div>
-      </div>
-
-      <div class="sec-hdr">
-        <span class="sec-title">By Category</span>
-      </div>
-      <div id="category-breakdown" class="cat-list"></div>
-
-    </div>
-  </div>
-
-  <!-- ════════════════════════════════════════
-       SETTINGS
-  ════════════════════════════════════════ -->
-  <div id="screen-settings" class="screen">
-    <div class="screen-content">
-
-      <div class="page-hdr"><h2>Settings</h2></div>
-
-      <div class="settings-sec">
-        <div class="settings-grp-lbl">Profile</div>
-        <div class="settings-card">
-          <div class="set-row">
-            <span class="set-name">Your Name</span>
-            <input type="text" id="settings-name" class="set-input" placeholder="Name" maxlength="20">
-          </div>
-          <div class="set-row">
-            <span class="set-name">Currency</span>
-            <select id="settings-currency" class="set-select">
-              <option value="₹">₹ INR</option>
-              <option value="$">$ USD</option>
-              <option value="€">€ EUR</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <div class="settings-sec">
-        <div class="settings-grp-lbl">Appearance</div>
-        <div class="settings-card">
-          <div class="set-row">
-            <span class="set-name">Dark Mode</span>
-            <div class="toggle-wrap">
-              <input type="checkbox" id="dark-mode-toggle" class="toggle-inp" checked>
-              <label for="dark-mode-toggle" class="toggle-lbl"></label>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="settings-sec">
-        <div class="settings-grp-lbl">Data</div>
-        <div class="settings-card">
-          <button class="set-btn" onclick="exportCSV()">
-            <span>📤</span> Export as CSV
-          </button>
-          <button class="set-btn danger" onclick="confirmClearData()">
-            <span>🗑️</span> Clear All Data
-          </button>
-        </div>
-      </div>
-
-      <div class="settings-sec">
-        <div class="settings-card about-card">
-          <div class="about-icon">₹</div>
-          <div class="about-name">PaisaTrack</div>
-          <div class="about-ver">Version 1.0.0</div>
-          <div class="about-tagline">Made with ❤️ for India</div>
-        </div>
-      </div>
-
-    </div>
-  </div>
-
-  <!-- ════════════════════════════════════════
-       BOTTOM NAV
-  ════════════════════════════════════════ -->
-  <nav class="bottom-nav" id="bottom-nav">
-    <button class="nav-item active" data-screen="dashboard" onclick="navigate('dashboard')">
-      <span class="nav-icon">🏠</span>
-      <span class="nav-lbl">Home</span>
-    </button>
-    <button class="nav-item" data-screen="transactions" onclick="navigate('transactions')">
-      <span class="nav-icon">📋</span>
-      <span class="nav-lbl">History</span>
-    </button>
-    <button class="nav-fab" onclick="openAddSheet()">
-      <span class="fab-icon">+</span>
-    </button>
-    <button class="nav-item" data-screen="analytics" onclick="navigate('analytics')">
-      <span class="nav-icon">📊</span>
-      <span class="nav-lbl">Analytics</span>
-    </button>
-    <button class="nav-item" data-screen="settings" onclick="navigate('settings')">
-      <span class="nav-icon">⚙️</span>
-      <span class="nav-lbl">Settings</span>
-    </button>
-  </nav>
-
-  <!-- ════════════════════════════════════════
-       ADD / EDIT TRANSACTION SHEET
-  ════════════════════════════════════════ -->
-  <div id="sheet-overlay" class="sheet-overlay" onclick="closeAddSheet()"></div>
-
-  <div id="add-sheet" class="add-sheet">
-    <div class="sheet-handle"></div>
-
-    <!-- Income / Expense Toggle -->
-    <div class="type-toggle">
-      <button class="type-btn exp-btn active" id="type-expense" onclick="setType('expense')">
-        ↓ Expense
+    <div class="login-form">
+      <button id="google-btn" class="btn-google" onclick="handleGoogleLogin()">
+        <!-- Google G icon -->
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+          <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+          <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/>
+          <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+        </svg>
+        Continue with Google
       </button>
-      <button class="type-btn inc-btn" id="type-income" onclick="setType('income')">
-        ↑ Income
+      <p class="login-note">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Your data is private &amp; encrypted
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     DASHBOARD
+═══════════════════════════════════════ -->
+<div id="screen-dashboard" class="screen">
+  <div class="screen-content">
+    <div class="dash-header">
+      <div>
+        <div class="greeting" id="greeting-text">Good morning,</div>
+        <div class="user-name" id="user-name-display">Friend</div>
+      </div>
+      <div class="avatar" id="user-avatar">F</div>
+    </div>
+    <div class="balance-card">
+      <div class="bal-label">Net Balance</div>
+      <div class="bal-amount" id="total-balance">₹0</div>
+      <div class="bal-month" id="balance-month">July 2026</div>
+      <div class="bal-stats">
+        <div class="stat inc">
+          <div class="stat-icon">↑</div>
+          <div class="stat-info">
+            <span class="stat-lbl">Income</span>
+            <span class="stat-val inc" id="total-income">₹0</span>
+          </div>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat exp">
+          <div class="stat-icon">↓</div>
+          <div class="stat-info">
+            <span class="stat-lbl">Expenses</span>
+            <span class="stat-val exp" id="total-expense">₹0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="sec-hdr">
+      <span class="sec-title">Spending by Category</span>
+      <button class="sec-link" onclick="navigate('analytics')">See all</button>
+    </div>
+    <div class="mini-chart-card">
+      <canvas id="miniDonutChart" width="110" height="110"></canvas>
+      <div class="mini-legend" id="mini-legend">
+        <div class="legend-empty">No spending this month</div>
+      </div>
+    </div>
+    <div class="sec-hdr">
+      <span class="sec-title">Recent</span>
+      <button class="sec-link" onclick="navigate('transactions')">See all</button>
+    </div>
+    <div class="txn-list" id="recent-list">
+      <div class="empty-state">
+        <div class="empty-icon">💸</div>
+        <p>No transactions yet</p>
+        <span>Tap + to add your first one</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     TRANSACTIONS
+═══════════════════════════════════════ -->
+<div id="screen-transactions" class="screen">
+  <div class="screen-content">
+    <div class="page-hdr"><h2>Transactions</h2></div>
+    <div class="search-box">
+      <span class="search-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+      </span>
+      <input type="text" id="search-input" placeholder="Search transactions…" oninput="filterTransactions()">
+    </div>
+    <div class="chips">
+      <button class="chip active" onclick="setFilter(this,'all')">All</button>
+      <button class="chip" onclick="setFilter(this,'income')">Income</button>
+      <button class="chip" onclick="setFilter(this,'expense')">Expense</button>
+    </div>
+    <div id="transactions-list-full" class="txn-list">
+      <div class="empty-state">
+        <div class="empty-icon">📋</div>
+        <p>No transactions yet</p>
+        <span>Tap + to add your first one</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     ANALYTICS
+═══════════════════════════════════════ -->
+<div id="screen-analytics" class="screen">
+  <div class="screen-content">
+    <div class="page-hdr"><h2>Analytics</h2></div>
+    <div class="period-row">
+      <button class="period-btn active" onclick="setPeriod(this,'month')">This Month</button>
+      <button class="period-btn" onclick="setPeriod(this,'3months')">3 Months</button>
+      <button class="period-btn" onclick="setPeriod(this,'year')">This Year</button>
+    </div>
+    <div class="ana-summary">
+      <div class="ana-card inc">
+        <span class="ana-lbl">Total Income</span>
+        <span class="ana-amt" id="ana-income">₹0</span>
+      </div>
+      <div class="ana-card exp">
+        <span class="ana-lbl">Total Spent</span>
+        <span class="ana-amt" id="ana-expense">₹0</span>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Income vs Expense</div>
+      <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Spending Breakdown</div>
+      <div class="donut-wrap"><canvas id="donutChart" width="190" height="190"></canvas></div>
+      <div class="donut-legend" id="donut-legend"></div>
+    </div>
+    <div class="sec-hdr"><span class="sec-title">By Category</span></div>
+    <div id="category-breakdown" class="cat-list"></div>
+    <!-- Budget Section injected by JS -->
+    <div id="budget-section"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     SETTINGS
+═══════════════════════════════════════ -->
+<div id="screen-settings" class="screen">
+  <div class="screen-content">
+    <div class="page-hdr-row">
+      <h2>Settings</h2>
+      <button class="signout-btn" onclick="handleSignOut()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Sign Out
       </button>
     </div>
 
-    <!-- Amount Display -->
-    <div class="amount-row">
-      <span class="amt-cur" id="sheet-currency">₹</span>
-      <span class="amt-val" id="amount-display">0</span>
-    </div>
-
-    <!-- Numpad -->
-    <div class="numpad">
-      <button class="np-btn" onclick="numpadInput('1')">1</button>
-      <button class="np-btn" onclick="numpadInput('2')">2</button>
-      <button class="np-btn" onclick="numpadInput('3')">3</button>
-      <button class="np-btn" onclick="numpadInput('4')">4</button>
-      <button class="np-btn" onclick="numpadInput('5')">5</button>
-      <button class="np-btn" onclick="numpadInput('6')">6</button>
-      <button class="np-btn" onclick="numpadInput('7')">7</button>
-      <button class="np-btn" onclick="numpadInput('8')">8</button>
-      <button class="np-btn" onclick="numpadInput('9')">9</button>
-      <button class="np-btn" onclick="numpadInput('.')">.</button>
-      <button class="np-btn" onclick="numpadInput('0')">0</button>
-      <button class="np-btn np-del" onclick="numpadDelete()">⌫</button>
-    </div>
-
-    <!-- Scrollable Fields -->
-    <div class="sheet-fields">
-
-      <!-- Categories -->
-      <div class="field-lbl" style="margin-top:4px">Category</div>
-      <div class="cat-grid" id="category-grid"></div>
-
-      <!-- Date + Note -->
-      <div class="sheet-row" style="margin-top:2px">
-        <div class="field-grp">
-          <div class="field-lbl">Date</div>
-          <input type="date" id="txn-date" class="field-inp">
+    <div class="settings-sec">
+      <div class="settings-grp-lbl">Account</div>
+      <div class="settings-card">
+        <div class="set-row">
+          <div class="set-row-left">
+            <div class="set-name" id="settings-name">—</div>
+            <div class="set-email" id="settings-email"></div>
+          </div>
+          <div class="avatar" id="settings-avatar" style="width:36px;height:36px;font-size:0.9rem">F</div>
         </div>
-        <div class="field-grp">
-          <div class="field-lbl">Note</div>
-          <input type="text" id="txn-note" class="field-inp" placeholder="Optional…" maxlength="60">
+        <div class="set-row">
+          <span class="set-name">Currency</span>
+          <select id="settings-currency" class="set-select">
+            <option value="₹">₹ INR</option>
+            <option value="$">$ USD</option>
+            <option value="€">€ EUR</option>
+          </select>
         </div>
       </div>
-
     </div>
 
-    <!-- Save Button -->
-    <button class="btn-save" id="save-btn" onclick="saveTransaction()">
-      Save Transaction
-    </button>
-  </div>
+    <div class="settings-sec">
+      <div class="settings-grp-lbl">Appearance</div>
+      <div class="settings-card">
+        <div class="set-row">
+          <span class="set-name">Dark Mode</span>
+          <div class="toggle-wrap">
+            <input type="checkbox" id="dark-mode-toggle" class="toggle-inp" checked>
+            <label for="dark-mode-toggle" class="toggle-lbl"></label>
+          </div>
+        </div>
+      </div>
+    </div>
 
-  <!-- ════════════════════════════════════════
-       CONFIRM DELETE MODAL
-  ════════════════════════════════════════ -->
-  <div id="confirm-modal" class="confirm-modal">
-    <div class="confirm-box">
-      <div class="confirm-icon">🗑️</div>
-      <h3>Delete Transaction?</h3>
-      <p>This action cannot be undone.</p>
-      <div class="confirm-btns">
-        <button class="confirm-cancel" onclick="closeConfirm()">Cancel</button>
-        <button class="confirm-del" id="confirm-delete-btn">Delete</button>
+    <div class="settings-sec">
+      <div class="settings-grp-lbl">Recurring Transactions</div>
+      <div id="recurring-list"></div>
+    </div>
+
+    <div class="settings-sec">
+      <div class="settings-grp-lbl">Data</div>
+      <div class="settings-card">
+        <button class="set-btn" onclick="exportCSV()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export as CSV
+        </button>
+        <button class="set-btn danger" onclick="confirmClearData()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          Clear All Data
+        </button>
+      </div>
+    </div>
+
+    <div class="settings-sec">
+      <div class="settings-card about-card">
+        <div class="about-icon">₹</div>
+        <div class="about-name">PaisaTrack</div>
+        <div class="about-ver">Version 2.0 — Firebase Edition</div>
+        <div class="about-tagline">Made with ❤️ for India</div>
       </div>
     </div>
   </div>
+</div>
 
-  <!-- Toast Notification -->
-  <div id="toast" class="toast"></div>
+<!-- ═══════════════════════════════════════
+     BOTTOM NAV
+═══════════════════════════════════════ -->
+<nav class="bottom-nav" id="bottom-nav">
+  <button class="nav-item active" data-screen="dashboard" onclick="navigate('dashboard')">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </span>
+    <span class="nav-lbl">Home</span>
+  </button>
+  <button class="nav-item" data-screen="transactions" onclick="navigate('transactions')">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+    </span>
+    <span class="nav-lbl">History</span>
+  </button>
+  <button class="nav-fab" onclick="openAddSheet()">
+    <span class="fab-icon">+</span>
+  </button>
+  <button class="nav-item" data-screen="analytics" onclick="navigate('analytics')">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    </span>
+    <span class="nav-lbl">Analytics</span>
+  </button>
+  <button class="nav-item" data-screen="settings" onclick="navigate('settings')">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </span>
+    <span class="nav-lbl">Settings</span>
+  </button>
+</nav>
+
+<!-- ═══════════════════════════════════════
+     ADD SHEET  (Redesigned v2)
+═══════════════════════════════════════ -->
+<div id="sheet-overlay" class="sheet-overlay" onclick="closeAddSheet()"></div>
+<div id="add-sheet" class="add-sheet">
+  <div class="sheet-handle"></div>
+  <!-- Type toggle -->
+  <div class="type-toggle">
+    <button class="type-btn exp-btn active" id="type-expense" onclick="setType('expense')">↓ Expense</button>
+    <button class="type-btn inc-btn" id="type-income"  onclick="setType('income')">↑ Income</button>
+  </div>
+  <!-- Amount -->
+  <div class="amount-row">
+    <span class="amt-cur" id="sheet-currency">₹</span>
+    <span class="amt-val" id="amount-display">0</span>
+  </div>
+  <!-- Compact numpad -->
+  <div class="numpad">
+    <button class="np-btn" onclick="numpadInput('1')">1</button>
+    <button class="np-btn" onclick="numpadInput('2')">2</button>
+    <button class="np-btn" onclick="numpadInput('3')">3</button>
+    <button class="np-btn" onclick="numpadInput('4')">4</button>
+    <button class="np-btn" onclick="numpadInput('5')">5</button>
+    <button class="np-btn" onclick="numpadInput('6')">6</button>
+    <button class="np-btn" onclick="numpadInput('7')">7</button>
+    <button class="np-btn" onclick="numpadInput('8')">8</button>
+    <button class="np-btn" onclick="numpadInput('9')">9</button>
+    <button class="np-btn" onclick="numpadInput('.')">.</button>
+    <button class="np-btn" onclick="numpadInput('0')">0</button>
+    <button class="np-btn np-del" onclick="numpadDelete()">⌫</button>
+  </div>
+  <!-- Category horizontal scroll -->
+  <div class="cat-section">
+    <div class="cat-section-lbl">Category</div>
+    <div class="cat-scroll-wrap">
+      <div class="cat-scroll" id="cat-chips"></div>
+    </div>
+  </div>
+  <div class="selected-cat-row">
+    <span id="selected-cat-lbl" style="color:var(--t3)">Select a category</span>
+  </div>
+  <!-- Date, Note, Recurring -->
+  <div class="sheet-bottom">
+    <div class="sheet-row">
+      <div class="field-grp">
+        <div class="field-lbl">Date</div>
+        <input type="date" id="txn-date" class="field-inp">
+      </div>
+      <div class="field-grp">
+        <div class="field-lbl">Note</div>
+        <input type="text" id="txn-note" class="field-inp" placeholder="Optional…" maxlength="60">
+      </div>
+    </div>
+    <div class="recurring-row">
+      <div class="recurring-left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        Repeat monthly
+      </div>
+      <div class="toggle-wrap">
+        <input type="checkbox" id="txn-recurring" class="toggle-inp">
+        <label for="txn-recurring" class="toggle-lbl"></label>
+      </div>
+    </div>
+  </div>
+  <button class="btn-save" id="save-btn" onclick="saveTransaction()">Save Transaction</button>
+</div>
+
+<!-- ═══════════════════════════════════════
+     BUDGET MODAL
+═══════════════════════════════════════ -->
+<div id="budget-modal" class="budget-modal">
+  <div class="budget-box">
+    <div class="budget-modal-title">Set Monthly Budget</div>
+    <div class="budget-select-lbl">Category</div>
+    <select id="budget-cat-select"></select>
+    <div class="budget-amount-lbl">Monthly Limit</div>
+    <div class="budget-input-wrap">
+      <span>₹</span>
+      <input type="number" id="budget-limit-input" placeholder="e.g. 10000" min="0">
+    </div>
+    <div class="budget-modal-btns">
+      <button class="budget-cancel" onclick="closeBudgetModal()">Cancel</button>
+      <button class="budget-save"   onclick="saveBudgetLimit()">Save Budget</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     CONFIRM DELETE
+═══════════════════════════════════════ -->
+<div id="confirm-modal" class="confirm-modal">
+  <div class="confirm-box">
+    <div class="confirm-icon">🗑️</div>
+    <h3>Delete Transaction?</h3>
+    <p>This action cannot be undone.</p>
+    <div class="confirm-btns">
+      <button class="confirm-cancel" onclick="closeConfirm()">Cancel</button>
+      <button class="confirm-del" id="confirm-delete-btn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast"></div>
 
 </div><!-- #app -->
 
+<script src="firebase.js"></script>
 <script src="db.js"></script>
 <script src="app.js"></script>
 <script src="charts.js"></script>

@@ -8,11 +8,11 @@ const PALETTE = [
 
 let _mini = null, _bar = null, _donut = null;
 
-Chart.defaults.color         = '#9898BB';
-Chart.defaults.font.family   = "'Inter', sans-serif";
-Chart.defaults.font.size     = 12;
+Chart.defaults.color       = '#9898BB';
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.font.size   = 12;
 
-/* ── Helpers ───────────────────────────────────────────── */
+/* ── Helpers ── */
 function byCategory(txns) {
   return txns.reduce((acc, t) => {
     acc[t.category] = (acc[t.category] || 0) + t.amount;
@@ -20,36 +20,33 @@ function byCategory(txns) {
   }, {});
 }
 
-function getMonths(period) {
-  const now    = new Date();
-  const count  = period === 'month' ? 1 : period === '3months' ? 3 : 12;
-  const months = [];
-  for (let i = count - 1; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2,'0')}`);
-  }
-  return months;
+function periodMonths(period) {
+  const now   = new Date();
+  const count = period === 'month' ? 1 : period === '3months' ? 3 : 12;
+  return Array.from({ length: count }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - (count - 1 - i), 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  });
 }
 
 function catLabel(id) {
-  const c = CATEGORIES.find(x => x.id === id);
-  return c ? `${c.emoji} ${c.label}` : id;
+  const c = (window.CATEGORIES || []).find(x => x.id === id);
+  return c ? c.label : id;
 }
 
-function shortNum(n) {
-  const sym = (window.APP && APP.settings.currency) || '₹';
-  if (n >= 1e7)  return sym + (n / 1e7).toFixed(1) + 'Cr';
-  if (n >= 1e5)  return sym + (n / 1e5).toFixed(1) + 'L';
-  if (n >= 1e3)  return sym + (n / 1e3).toFixed(1) + 'K';
-  return sym + n;
+function numShort(n) {
+  const s = (window.APP?.settings?.currency) || '₹';
+  if (n >= 1e7) return s + (n / 1e7).toFixed(1) + 'Cr';
+  if (n >= 1e5) return s + (n / 1e5).toFixed(1) + 'L';
+  if (n >= 1e3) return s + (n / 1e3).toFixed(1) + 'K';
+  return s + n;
 }
 
-/* ── Mini Donut (Dashboard) ────────────────────────────── */
+/* ── Mini Donut (Dashboard) ── */
 function renderMiniDonut(txns) {
-  const ctx     = document.getElementById('miniDonutChart');
+  const ctx      = document.getElementById('miniDonutChart');
   const legendEl = document.getElementById('mini-legend');
   if (!ctx) return;
-
   if (_mini) { _mini.destroy(); _mini = null; }
 
   const expenses = txns.filter(t => t.type === 'expense');
@@ -57,19 +54,19 @@ function renderMiniDonut(txns) {
   const sorted   = Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 6);
 
   if (!sorted.length) {
-    ctx.style.display    = 'none';
-    legendEl.innerHTML   = '<div class="legend-empty">No spending this month</div>';
+    ctx.style.display  = 'none';
+    legendEl.innerHTML = '<div class="legend-empty">No spending this month</div>';
     return;
   }
-
   ctx.style.display = 'block';
-  const labels = sorted.map(([k]) => catLabel(k));
-  const data   = sorted.map(([, v]) => v);
-  const colors = PALETTE.slice(0, sorted.length);
 
+  const colors = PALETTE.slice(0, sorted.length);
   _mini = new Chart(ctx, {
     type: 'doughnut',
-    data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0, hoverOffset: 4 }] },
+    data: {
+      labels: sorted.map(([k]) => catLabel(k)),
+      datasets: [{ data: sorted.map(([, v]) => v), backgroundColor: colors, borderWidth: 0, hoverOffset: 4 }]
+    },
     options: {
       responsive: false, cutout: '74%',
       plugins: {
@@ -87,13 +84,13 @@ function renderMiniDonut(txns) {
     </div>`).join('');
 }
 
-/* ── Bar Chart (Analytics) ─────────────────────────────── */
+/* ── Bar Chart (Analytics) ── */
 function renderBarChart(txns, period) {
   const ctx = document.getElementById('barChart');
   if (!ctx) return;
   if (_bar) { _bar.destroy(); _bar = null; }
 
-  const months = getMonths(period);
+  const months = periodMonths(period);
   const inc    = months.map(m => txns.filter(t => t.type === 'income'  && t.date.startsWith(m)).reduce((s, t) => s + t.amount, 0));
   const exp    = months.map(m => txns.filter(t => t.type === 'expense' && t.date.startsWith(m)).reduce((s, t) => s + t.amount, 0));
   const labels = months.map(m => {
@@ -118,37 +115,37 @@ function renderBarChart(txns, period) {
       },
       scales: {
         x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#9898BB' } },
-        y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#9898BB', callback: v => shortNum(v) } }
+        y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#9898BB', callback: v => numShort(v) } }
       }
     }
   });
 }
 
-/* ── Main Donut (Analytics) ────────────────────────────── */
+/* ── Main Donut (Analytics) ── */
 function renderMainDonut(txns, period) {
   const ctx      = document.getElementById('donutChart');
   const legendEl = document.getElementById('donut-legend');
   if (!ctx) return;
   if (_donut) { _donut.destroy(); _donut = null; }
 
-  const months   = getMonths(period);
+  const months   = periodMonths(period);
   const expenses = txns.filter(t => t.type === 'expense' && months.some(m => t.date.startsWith(m)));
   const map      = byCategory(expenses);
   const sorted   = Object.entries(map).sort((a, b) => b[1] - a[1]);
   const total    = sorted.reduce((s, [, v]) => s + v, 0);
 
   if (!sorted.length) {
-    legendEl.innerHTML = '<div class="legend-empty">No data for this period</div>';
+    if (legendEl) legendEl.innerHTML = '<div class="legend-empty">No data for this period</div>';
     return;
   }
 
-  const labels = sorted.map(([k]) => catLabel(k));
-  const data   = sorted.map(([, v]) => v);
   const colors = PALETTE.slice(0, sorted.length);
-
   _donut = new Chart(ctx, {
     type: 'doughnut',
-    data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0, hoverOffset: 8 }] },
+    data: {
+      labels: sorted.map(([k]) => catLabel(k)),
+      datasets: [{ data: sorted.map(([, v]) => v), backgroundColor: colors, borderWidth: 0, hoverOffset: 8 }]
+    },
     options: {
       responsive: false, cutout: '68%',
       plugins: {
@@ -158,8 +155,8 @@ function renderMainDonut(txns, period) {
     }
   });
 
-  legendEl.innerHTML = sorted.map(([k, v], i) => {
-    const pct = total > 0 ? ((v / total) * 100).toFixed(1) : 0;
+  if (legendEl) legendEl.innerHTML = sorted.map(([k, v], i) => {
+    const pct = ((v / total) * 100).toFixed(1);
     return `
       <div class="donut-legend-item">
         <div style="display:flex;align-items:center;gap:8px">
